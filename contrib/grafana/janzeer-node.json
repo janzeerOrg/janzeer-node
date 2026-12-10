@@ -653,7 +653,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "Transactions total",
-      "description": "Cumulative transactions processed (janzeer_transactions).",
+      "description": "Cumulative transactions processed (janzeer.transactions.total).",
       "datasource": {
         "type": "prometheus",
         "uid": "$datasource"
@@ -670,7 +670,7 @@
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "janzeer_transactions{job=~\"$job\", instance=~\"$instance\"}",
+          "expr": "janzeer_transactions_total{job=~\"$job\", instance=~\"$instance\"}",
           "legendFormat": "{{instance}}",
           "refId": "A",
           "editorMode": "code",
@@ -721,7 +721,7 @@
       "id": 11,
       "type": "timeseries",
       "title": "Transactions / second",
-      "description": "Transactions per second: rate of janzeer_transactions, plus the throughput the node itself reports (janzeer_throughput_tps).",
+      "description": "Transactions per second: rate of janzeer.transactions.total, plus the throughput the node itself reports (janzeer_throughput_tps).",
       "datasource": {
         "type": "prometheus",
         "uid": "$datasource"
@@ -738,7 +738,7 @@
             "type": "prometheus",
             "uid": "$datasource"
           },
-          "expr": "rate(janzeer_transactions{job=~\"$job\", instance=~\"$instance\"}[$__rate_interval])",
+          "expr": "rate(janzeer_transactions_total{job=~\"$job\", instance=~\"$instance\"}[$__rate_interval])",
           "legendFormat": "rate {{instance}}",
           "refId": "A",
           "editorMode": "code",
@@ -1056,6 +1056,69 @@
         "defaults": {
           "unit": "dtdurations",
           "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": ""
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "textMode": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Live threads",
+      "description": "Live JVM threads (jvm.threads.live). A slow upward creep over days is the usual first sign of a leak.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "$datasource"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 9,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "$datasource"
+          },
+          "expr": "jvm_threads_live_threads{job=~\"$job\", instance=~\"$instance\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "editorMode": "code",
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
           "color": {
             "mode": "thresholds"
           },

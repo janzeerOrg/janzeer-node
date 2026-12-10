@@ -5,15 +5,32 @@ or watch-only node. It is built from the metrics the node itself exposes at
 `/actuator/prometheus`:
 
 - `janzeer_block_height`, `janzeer_sync_synchronized`, `janzeer_peers_connected`,
-  `janzeer_producers_active`, `janzeer_mempool_size`, `janzeer_transactions`,
+  `janzeer_producers_active`, `janzeer_mempool_size`, `janzeer_transactions_total`,
   `janzeer_throughput_tps`
 - plus the standard process metrics (`jvm_memory_used_bytes`,
-  `process_cpu_usage`, `system_cpu_usage`, `process_uptime_seconds`)
+  `process_cpu_usage`, `system_cpu_usage`, `process_uptime_seconds`,
+  `jvm_threads_live_threads`)
 
 Panels: block height and its rate (blocks per minute), synchronized yes/no,
 connected peers, active producers, mempool size, transactions total and per
-second, process memory and CPU, and uptime. A `datasource` variable and
-`job`/`instance` variables at the top let one dashboard serve several nodes.
+second, process memory, CPU and live threads, and uptime. A `datasource`
+variable and `job`/`instance` variables at the top let one dashboard serve
+several nodes.
+
+## Metric names are dotted in the code, underscored on the wire
+
+The node registers its meters with dotted names in
+`component/observability/JanzeerMetrics` (`janzeer.block.height`,
+`janzeer.transactions.total`, ...). Micrometer's Prometheus convention turns
+every dot into an underscore and appends the unit, so what is scraped is
+`janzeer_block_height` and `janzeer_transactions_total`. The node never
+registers a plain `janzeer.transactions` meter, so a query written against
+`janzeer_transactions` returns no series and the panel stays empty.
+
+That is the one correction in this file: both transaction panels now query
+`janzeer_transactions_total`. When adding a panel, copy the exposed name from
+`curl -s localhost:7019/actuator/prometheus | grep '^janzeer_'` instead of
+guessing it from the Kotlin source.
 
 
 ## 1. Expose the Prometheus endpoint on the node
