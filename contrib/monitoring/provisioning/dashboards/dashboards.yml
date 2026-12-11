@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: janzeer
+    orgId: 1
+    folder: Janzeer
+    type: file
+    disableDeletion: true
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
