@@ -1,0 +1,60 @@
+# Janzeer node + Prometheus + Grafana — one command, then open the dashboard.
+#
+#   docker compose -f contrib/monitoring/docker-compose.yml up -d
+#
+# A watch-only node is enough: no registration or coins are needed.
+services:
+  janzeer:
+    image: ghcr.io/janzeerorg/janzeer-node:latest
+    container_name: janzeer
+    restart: unless-stopped
+    # The launcher bakes in --management.endpoints.web.exposure.include=health.
+    # Appending the same flag here is the supported way to also expose the
+    # Prometheus metrics endpoint (the last value wins); environment
+    # variables alone cannot do it because the baked command-line flag
+    # overrides them. See contrib/monitoring/README.md.
+    command: ["--management.endpoints.web.exposure.include=health,prometheus"]
+    environment:
+      JANZEER_JAVA_OPTS: "-Xmx256m -XX:+ExitOnOutOfMemoryError"
+    volumes:
+      - janzeer-data:/opt/janzeer/data
+    # No host ports: Prometheus scrapes the actuator inside the compose
+    # network, and the metrics reveal process and chain internals. Open the
+    # P2P port when you can (not required for a watch-only node):
+    #   ports:
+    #     - "9199:9199"
+    stop_grace_period: 60s
+
+  prometheus:
+    image: prom/prometheus:v3.9.1
+    container_name: janzeer-prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    # Reachable only from the compose network; Grafana queries it there.
+
+  grafana:
+    image: grafana/grafana:13.4.0
+    container_name: janzeer-grafana
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000" # dashboard: http://localhost:3000 — widen the bind if you need LAN access
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin # change after first login
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../grafana/janzeer-node.json:/var/lib/grafana/dashboards/janzeer-node.json:ro
+
+volumes:
+  janzeer-data: # ledger + node identity (config.json) — back it up
+  prometheus-data:
+  grafana-data:
