@@ -1,0 +1,12 @@
+# Prometheus inside the compose network: one job for this stack's node.
+# The node service is reachable by its compose service name, and the actuator
+# is enabled by the command: override in docker-compose.yml.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: janzeer-node
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["janzeer:7019"]

@@ -1,0 +1,14 @@
+# Provisioned at Grafana startup. uid matches the dashboard's $datasource
+# variable; name matches its `query: prometheus`; isDefault makes it the pick.
+apiVersion: 1
+
+datasources:
+  - name: prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 30s

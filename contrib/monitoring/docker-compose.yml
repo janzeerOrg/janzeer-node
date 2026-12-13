@@ -1,0 +1,67 @@
+# Janzeer node + Prometheus + Grafana — one command, then open the dashboard:
+#
+#   docker compose -f contrib/monitoring/docker-compose.yml up -d
+#
+# A watch-only node is enough: no registration and no coins are needed.
+services:
+  janzeer:
+    image: ghcr.io/janzeerorg/janzeer-node:latest
+    restart: unless-stopped
+    # The image's start.sh bakes in --management.endpoints.web.exposure.include=health
+    # and forwards the arguments appended here ("$@"). Passing the same flag again is
+    # the supported way to open /actuator/prometheus in the container: Spring combines
+    # the repeated values into health,prometheus. Environment variables alone cannot
+    # do it — the baked command-line argument wins over the environment.
+    # See "How the metrics endpoint gets enabled" in README.md.
+    command: ["--management.endpoints.web.exposure.include=health,prometheus"]
+    environment:
+      JANZEER_JAVA_OPTS: "-Xmx256m -XX:+ExitOnOutOfMemoryError"
+    volumes:
+      - janzeer-data:/opt/janzeer/data
+    stop_grace_period: 60s
+    # No host ports: Prometheus scrapes the actuator inside the compose network,
+    # and the metrics reveal process and chain internals. A watch-only node needs
+    # no inbound port — it dials out to its peers. For a validator, uncomment:
+    # ports:
+    #   - "9199:9199"
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - janzeer
+    # Reachable only from the compose network (Grafana queries it there).
+
+  grafana:
+    image: grafana/grafana:11.5.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"   # dashboard: http://localhost:3000
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin   # localhost only; change it to edit dashboards
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Viewing needs no login: the port is bound to loopback and anonymous users
+      # get Viewer. Set GF_AUTH_ANONYMOUS_ENABLED to "false" to require the login.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/janzeer-node.json
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ../grafana/janzeer-node.json:/var/lib/grafana/dashboards/janzeer-node.json:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  janzeer-data:   # ledger + node identity (config.json) — back it up
+  prometheus-data:
+  grafana-data:

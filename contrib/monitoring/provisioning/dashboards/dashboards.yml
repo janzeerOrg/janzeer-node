@@ -1,0 +1,13 @@
+# Loads every dashboard JSON found in the mounted dashboards directory
+# (contrib/grafana/janzeer-node.json is mounted there by docker-compose.yml).
+apiVersion: 1
+
+providers:
+  - name: janzeer
+    orgId: 1
+    folder: Janzeer
+    type: file
+    disableDeletion: true
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
